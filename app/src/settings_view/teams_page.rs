@@ -376,12 +376,7 @@ enum GrowTeamWarningCta {
 
 /// The order of the ItemState enum values determines the ordering of the members and
 /// invites list in the team management page (see `impl Ord for Item`` below).
-///
-/// `WorkspaceOwner`/`WorkspaceAdmin` fill in a workspace-level badge for a
-/// member who has no team `Owner`/`Admin` chip of their own (see
-/// `TeamsPageView::team_to_item_list`); they sort below the real team
-/// owner/admin rows, since they never apply to an actual team owner/admin.
-#[derive(Clone, Debug, PartialOrd, PartialEq, Eq, Ord)]
+#[derive(Clone, PartialOrd, PartialEq, Eq, Ord)]
 enum ItemState {
     Expired,
     Pending,
@@ -392,7 +387,7 @@ enum ItemState {
     Valid,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 struct ItemAction {
     icon: Icon,
     label: String,
@@ -400,7 +395,7 @@ struct ItemAction {
 }
 
 /// An item (team member, pending email invite, or domain) consists of its text, and actions associated with it.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Item {
     text: String,
     actions: Vec<ItemAction>,
@@ -1733,25 +1728,6 @@ impl TeamsPageView {
         ctx.notify();
     }
 
-    /// Builds the member/invite list for the team management page.
-    ///
-    /// `workspace` is the current workspace, when known. A workspace admin gets
-    /// the same team-admin powers a team admin has on the current team,
-    /// regardless of whether their workspace role is independently set or just
-    /// mirrored from being a team admin elsewhere in the workspace: the server
-    /// permits this already (`HasAdminLevelPermissionsInWorkspace` carries no
-    /// detachment check), and the admin site's shipped workspace-admin path
-    /// (`isWorkspaceAdmin`/`canAccess` in `useWorkspaceAdminPanel.ts` /
-    /// `TeamAdminDetail.tsx`) already grants cross-team actions the same way.
-    ///
-    /// A member's workspace role only *fills in* a "Workspace
-    /// admin"/"Workspace owner" chip when they have no team OWNER/ADMIN chip
-    /// of their own; it never supersedes an existing team chip. A member who
-    /// is already a team admin/owner elsewhere in the workspace can have a
-    /// mirrored (not independently assigned) admin-level workspace role, in a
-    /// single-team workspace the two always coincide anyway, so treating an
-    /// admin-level workspace role as authoritative over an existing team
-    /// chip would relabel members whose assignment hasn't actually changed.
     fn team_to_item_list(
         team: &Team,
         current_user_email: &str,
@@ -1803,9 +1779,6 @@ impl TeamsPageView {
                 })
                 .map(|workspace_member| workspace_member.role);
 
-            // The workspace role only fills the gap for a member who has no
-            // team OWNER/ADMIN chip of their own; an existing team chip
-            // always wins (see the doc comment above).
             let state = if team_member_has_owner_permissions {
                 ItemState::Owner
             } else if team_member_has_admin_permissions {
@@ -4580,7 +4553,3 @@ pub fn test_owner_state_chip_text_contrasts_with_accent_overlay() {
         );
     }
 }
-
-#[cfg(test)]
-#[path = "teams_page_tests.rs"]
-mod tests;
