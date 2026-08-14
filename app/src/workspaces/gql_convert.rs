@@ -225,6 +225,9 @@ impl From<GqlEmailInvite> for EmailInvite {
         Self {
             invitee_email: gql_email_invite.email,
             expired: gql_email_invite.expired,
+            team_uid: gql_email_invite
+                .team_uid
+                .map(|uid| ServerId::from_string_lossy(uid.into_inner())),
         }
     }
 }
@@ -1294,6 +1297,32 @@ pub(crate) fn team_settings_from_gql(team_settings: GqlTeamSettings) -> TeamSett
     team_settings.into()
 }
 
+/// Narrows the workspace's pending email invites down to the ones sent for a
+/// specific team.
+///
+/// The server returns `Workspace.pendingEmailInvites` as the full list of
+/// invites across every team in the workspace (each tagged with the team it
+/// was sent for via `teamUid`). Previously `Team::from_gql` cloned that whole
+/// list onto every team, so a team's settings page could show another team's
+/// pending invites — misleading admins into thinking a user was already
+/// invited to their team, or duplicate-inviting a user across teams. Filtering
+/// by `teamUid` here keeps each team's pending-invite list scoped to invites
+/// actually sent for that team.
+///
+/// Extracted from [`Team::from_gql`] so the filtering is unit-testable without
+/// constructing a full `GqlWorkspace`.
+pub(crate) fn team_pending_email_invites_from_gql(
+    workspace_pending_email_invites: &[GqlEmailInvite],
+    team_uid: &cynic::Id,
+) -> Vec<EmailInvite> {
+    workspace_pending_email_invites
+        .iter()
+        .filter(|invite| invite.team_uid.as_ref() == Some(team_uid))
+        .cloned()
+        .map(Into::into)
+        .collect()
+}
+
 impl Team {
     pub fn from_gql(gql_workspace: GqlWorkspace, gql_team: GqlTeam) -> Team {
         Self {
@@ -1318,12 +1347,14 @@ impl Team {
                 .invite_code
                 .clone()
                 .map(|code| WorkspaceInviteCode { code: code.clone() }),
-            pending_email_invites: gql_workspace
-                .pending_email_invites
-                .clone()
-                .into_iter()
-                .map(|gql_email_invite| gql_email_invite.into())
-                .collect(),
+            // Unlike the fields above, this is NOT a clone of the workspace's full
+            // list: it is filtered down to the invites actually sent for this team
+            // (see `team_pending_email_invites_from_gql`). The workspace's raw,
+            // unfiltered list still lives on `Workspace::pending_email_invites`.
+            pending_email_invites: team_pending_email_invites_from_gql(
+                &gql_workspace.pending_email_invites,
+                &gql_team.uid,
+            ),
             invite_link_domain_restrictions: gql_workspace
                 .invite_link_domain_restrictions
                 .clone()
