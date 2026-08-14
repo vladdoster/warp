@@ -1298,19 +1298,9 @@ pub(crate) fn team_settings_from_gql(team_settings: GqlTeamSettings) -> TeamSett
 }
 
 /// Narrows the workspace's pending email invites down to the ones sent for a
-/// specific team.
-///
-/// The server returns `Workspace.pendingEmailInvites` as the full list of
-/// invites across every team in the workspace (each tagged with the team it
-/// was sent for via `teamUid`). Previously `Team::from_gql` cloned that whole
-/// list onto every team, so a team's settings page could show another team's
-/// pending invites — misleading admins into thinking a user was already
-/// invited to their team, or duplicate-inviting a user across teams. Filtering
-/// by `teamUid` here keeps each team's pending-invite list scoped to invites
-/// actually sent for that team.
-///
-/// Extracted from [`Team::from_gql`] so the filtering is unit-testable without
-/// constructing a full `GqlWorkspace`.
+/// specific team. `Workspace.pendingEmailInvites` is workspace-wide across
+/// every team, so a team-scoped consumer must filter it by `teamUid` rather
+/// than use it as-is.
 pub(crate) fn team_pending_email_invites_from_gql(
     workspace_pending_email_invites: &[GqlEmailInvite],
     team_uid: &cynic::Id,
@@ -1347,10 +1337,7 @@ impl Team {
                 .invite_code
                 .clone()
                 .map(|code| WorkspaceInviteCode { code: code.clone() }),
-            // Unlike the fields above, this is NOT a clone of the workspace's full
-            // list: it is filtered down to the invites actually sent for this team
-            // (see `team_pending_email_invites_from_gql`). The workspace's raw,
-            // unfiltered list still lives on `Workspace::pending_email_invites`.
+            // Filtered per-team, unlike the raw workspace clones around it.
             pending_email_invites: team_pending_email_invites_from_gql(
                 &gql_workspace.pending_email_invites,
                 &gql_team.uid,
