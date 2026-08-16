@@ -1,4 +1,4 @@
-# MacOS User Notifcations
+# MacOS User Notifications
 
 The Apple framework we use to support notifications is `UNUserNotifications`: https://developer.apple.com/documentation/usernotifications?language=objc
 

@@ -136,7 +136,7 @@ If a PR exists, review and approve it. If not, the fix may require manual interv
 **Dependency update**: When Dependabot can't auto-fix (e.g. major version bump needed), update the dependency manually in the appropriate manifest (`Cargo.toml`, `go.mod`, `package.json`, etc.), run tests, and submit a PR.
 - It's acceptable to update additional dependencies if necessary —  for example, if PackageA depends on a vulnerable version of PackageB, and also depends on PackageC, and the version of PackageA that uses a fixed version of PackageB requires a newer version of PackageC, you may update all three packages.
 - Prefer updating direct dependencies rather than adding overrides (e.g. update `regex` to pull in a fixed version of `aho-corasick`).
-- If there is not a version of the direct dependency that pulls in a fixed transitive dependency, and adding an override ist not straightforward, decide if it's best to wait -- consider the severity and surface area of the vulnerability.
+- If there is not a version of the direct dependency that pulls in a fixed transitive dependency, and adding an override is not straightforward, decide if it's best to wait -- consider the severity and surface area of the vulnerability.
 
 **Infrastructure change**: For container image vulnerabilities, the fix may involve:
 - Updating a base Docker image (e.g. in a `Dockerfile`)
